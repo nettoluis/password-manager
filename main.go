@@ -17,27 +17,26 @@ func init() {
 }
 
 func geraSenha(tamanho int, usaLetras, usaEspeciais, usaNumeros bool) string {
+    caracteres := "" 
     senha := make([]byte, tamanho)
+
+    switch {
+        case usaLetras == true:
+            caracteres += LETRAS
+        case usaEspeciais == true:
+            caracteres += ESPECIAIS
+        case usaNumeros == true:
+            caracteres += NUMEROS
+    }
+
     for i := range(senha) {
-        if usaLetras {
-            senha[i] = LETRAS[rand.Intn(len(LETRAS))]
-        } else if usaEspeciais {
-            senha[i] = ESPECIAIS[rand.Intn(len(ESPECIAIS))]
-        } else if usaNumeros {
-            senha[i] = NUMEROS[rand.Intn(len(NUMEROS))]
-        }
+        senha[i] = caracteres[rand.Intn(len(caracteres))]
     }
 
     return string(senha)
 }
 
 func main() {
-    senha := geraSenha(16, true, true, true)
-    fmt.Println(senha)
-    senha = geraSenha(16, true, false, true)
-    fmt.Println(senha)
-    senha = geraSenha(16, true, true, false)
-    fmt.Println(senha)
-    senha = geraSenha(16, false, true, false)
+    senha := geraSenha(16, true, false, false)
     fmt.Println(senha)
 }
