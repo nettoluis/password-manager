@@ -2,41 +2,55 @@ package main
 
 import (
     "fmt"
-    "math/rand"
-    "time"
+    "crypto/rand"
+    "math/big"
 )
 
 const (
-    LETRAS = "abcdefcghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    LETRAS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     NUMEROS = "0123456789"
     ESPECIAIS = "!@#$%¨&*"
 )
 
-func init() {
-    rand.Seed(time.Now().UnixNano())
-}
 
-func geraSenha(tamanho int, usaLetras, usaEspeciais, usaNumeros bool) string {
+func geraSenha(tamanho int, usaLetras, usaEspeciais, usaNumeros bool) (string, error) {
     caracteres := "" 
-    senha := make([]byte, tamanho)
 
-    switch {
-        case usaLetras == true:
-            caracteres += LETRAS
-        case usaEspeciais == true:
-            caracteres += ESPECIAIS
-        case usaNumeros == true:
-            caracteres += NUMEROS
+    if usaLetras {
+        caracteres += LETRAS
     }
+
+    if usaEspeciais {
+        caracteres += ESPECIAIS
+    }
+
+    if usaNumeros {
+        caracteres += NUMEROS
+    }
+
+    if caracteres == "" {
+        return "", fmt.Errorf("Nenhum conjunto selecionado!")
+    }
+
+    senha := make([]byte, tamanho)
+    n := big.NewInt(int64(len(caracteres)))
 
     for i := range(senha) {
-        senha[i] = caracteres[rand.Intn(len(caracteres))]
+        num, err := rand.Int(rand.Reader, n)
+        if err != nil {
+            return "", err
+        }
+
+        senha[i] = caracteres[num.Int64()]
     }
 
-    return string(senha)
+    return string(senha), nil
 }
 
 func main() {
-    senha := geraSenha(16, true, false, false)
-    fmt.Println(senha)
+    senha, err := geraSenha(32, true, true, true)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Printf("Nova senha: %s\n", senha)
 }
