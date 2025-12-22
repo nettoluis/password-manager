@@ -1,6 +1,8 @@
 package main
 
 import (
+    "bufio"
+    "os"
     "fmt"
     "crypto/rand"
     "math/big"
@@ -9,7 +11,8 @@ import (
 const (
     LETRAS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     NUMEROS = "0123456789"
-    ESPECIAIS = "!@#$%¨&*"
+    ESPECIAIS = "!@#$%&"
+    ARQUIVO_DB = "senhas.bin"
 )
 
 
@@ -48,9 +51,61 @@ func geraSenha(tamanho int, usaLetras, usaEspeciais, usaNumeros bool) (string, e
 }
 
 func main() {
-    senha, err := geraSenha(32, true, true, true)
-    if err != nil {
-        panic(err)
-    }
-    fmt.Printf("Nova senha: %s\n", senha)
+	scanner := bufio.NewScanner(os.Stdin)
+
+	fmt.Println("=== Password Manager em Go ===")
+	fmt.Print("Digite a Senha Mestra para abrir o cofre: ")
+	scanner.Scan()
+	masterPass := scanner.Text()
+
+	credenciais, err := LerDescriptografar(ARQUIVO_DB, masterPass)
+	if err != nil {
+		fmt.Println("ERRO CRÍTICO:", err)
+		return
+	}
+	fmt.Printf("Sucesso! %d senhas carregadas.\n", len(credenciais))
+
+	for {
+		fmt.Println("\n1. Listar Senhas")
+		fmt.Println("2. Adicionar Nova Senha")
+		fmt.Println("3. Sair")
+		fmt.Print("Escolha: ")
+		scanner.Scan()
+		opcao := scanner.Text()
+
+		switch opcao {
+		case "1":
+			fmt.Println("\n--- Seus Dados ---")
+			for i, c := range credenciais {
+				fmt.Printf("[%d] Serviço: %s | Usuário: %s | Senha: %s\n", i+1, c.Servico, c.Usuario, c.Senha)
+			}
+		case "2":
+			fmt.Print("Nome do Serviço (ex: GitHub): ")
+			scanner.Scan()
+			servico := scanner.Text()
+
+			fmt.Print("Usuário: ")
+			scanner.Scan()
+			usuario := scanner.Text()
+
+			novaSenha, _ := geraSenha(32, true, true, true)
+			fmt.Printf("Senha gerada automaticamente: %s\n", novaSenha)
+
+			novaCredencial := Credencial{Servico: servico, Usuario: usuario, Senha: novaSenha}
+			credenciais = append(credenciais, novaCredencial)
+
+			err := criptografarSalvar(ARQUIVO_DB, credenciais, masterPass)
+			if err != nil {
+				fmt.Println("Erro ao salvar:", err)
+			} else {
+				fmt.Println(">> Salvo com segurança!")
+			}
+
+		case "3":
+			fmt.Println("Saindo...")
+			return
+		default:
+			fmt.Println("Opção inválida")
+		}
+	}
 }
